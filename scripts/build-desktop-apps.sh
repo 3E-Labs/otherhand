@@ -20,9 +20,28 @@ WIN="otherhand-windows-app-$STAMP"
 STUBS="$PWD/packaging/macos-stubs"
 mkdir -p dist
 
+# No path of the build machine may end up in a shipped binary. Rust writes the source paths of
+# every dependency (and of this repo) into panic messages and debug info, so they are rewritten to
+# fixed, generic ones. (/rustc/<hash> paths for the standard library are already generic.)
+REMAP="--remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=${RUSTUP_HOME:-$HOME/.rustup}=/rustup --remap-path-prefix=$PWD=/build"
+case "${CARGO_TARGET_DIR:-}" in ""|"$PWD"/*) ;; *) REMAP="$REMAP --remap-path-prefix=$CARGO_TARGET_DIR=/target";; esac
+
+# Fails the build when a binary still names a home folder, a user folder or the builder's account.
+check_no_machine_paths() {
+  local f=$1 who pat hits; who=$(id -un)
+  pat="/home/|/Users/|[/\\\\]$who[/\\\\]|$HOME"
+  hits=$(strings -a "$f" | grep -a -c -E -- "$pat" || true)
+  if [ "$hits" != 0 ]; then
+    echo "machine paths found in $f ($hits strings), for example:"
+    strings -a "$f" | grep -a -E -- "$pat" | head -5 || true
+    exit 1
+  fi
+  echo "no machine paths in $(basename "$f") (0 hits for /home/, /Users/ and the builder's account)"
+}
+
 # ---------- Mac ----------
 MACOSX_DEPLOYMENT_TARGET=11.0 \
-RUSTFLAGS="-C link-arg=-F$STUBS -C link-arg=-L$STUBS/lib" \
+RUSTFLAGS="$REMAP -C link-arg=-F$STUBS -C link-arg=-L$STUBS/lib" \
   cargo zigbuild --release --target universal2-apple-darwin -p rd-gui
 
 rm -rf "dist/$MAC" "dist/$MAC.zip"
@@ -31,6 +50,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "${CARGO_TARGET_DIR:-target}/universal2-apple-darwin/release/otherhand-app" "$APP/Contents/MacOS/otherhand"
 cp assets/logo/otherhand.icns "$APP/Contents/Resources/otherhand.icns"
 chmod 755 "$APP/Contents/MacOS/otherhand"
+check_no_machine_paths "$APP/Contents/MacOS/otherhand"
 sed -e "s/@VERSION@/$VERSION/" -e "s/@BUILD@/$COMMIT/" packaging/desktop/Info.plist.in > "$APP/Contents/Info.plist"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 sed -e "s/@VERSION@/$VERSION/" -e "s/@BUILD@/$COMMIT/" packaging/desktop/START-HERE-mac.html > "dist/$MAC/START HERE.html"
@@ -99,10 +119,11 @@ print("mac zip ok: otherhand.app is a universal binary (arm64 + x86_64) with its
 PYEOF
 
 # ---------- Windows ----------
-cargo zigbuild --release --target x86_64-pc-windows-gnu -p rd-gui
+RUSTFLAGS="$REMAP" cargo zigbuild --release --target x86_64-pc-windows-gnu -p rd-gui
 rm -rf "dist/$WIN" "dist/$WIN.zip"
 mkdir -p "dist/$WIN"
 cp "${CARGO_TARGET_DIR:-target}/x86_64-pc-windows-gnu/release/otherhand-app.exe" "dist/$WIN/otherhand.exe"
+check_no_machine_paths "dist/$WIN/otherhand.exe"
 sed -e "s/@VERSION@/$VERSION/" -e "s/@BUILD@/$COMMIT/" packaging/desktop/START-HERE-windows.html > "dist/$WIN/START HERE.html"
 python3 - "dist/$WIN" "dist/$WIN.zip" <<'PYEOF'
 import os, struct, sys, zipfile

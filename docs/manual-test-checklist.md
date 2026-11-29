@@ -37,7 +37,7 @@ an alias of `node`.
       Privacy & Security lets it run, Install in Applications copies it and
       opens the copy. The Get this Mac ready list turns each line green after
       you switch Local network, Screen Recording and Accessibility on.
-- [ ] **macOS, from the older farhand:** with a `farhand-app` folder present,
+- [ ] **macOS, from an earlier test build:** with a config folder of the pre-release name present,
       the first start shows the same device and network, the old folder is
       still there, and macOS asks for its three permissions again.
 - [ ] **Windows:** otherhand.exe runs with no console window; SmartScreen's

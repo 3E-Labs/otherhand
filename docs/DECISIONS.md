@@ -6,7 +6,7 @@ reason to change it.
 | Decision | Taken | Why |
 |---|---|---|
 | Licence | MIT, copyright 3E Studios LLC. No RustDesk (AGPL) code. | Anyone can use, change and ship it. |
-| Name | otherhand. One macro in `crates/rd-core/src/names.rs` and the `[[bin]]` names in `crates/rd-app/Cargo.toml` and `crates/rd-gui/Cargo.toml` hold it. | The earlier working name, farhand, was already a published project with a matching tool name; a second candidate, anyhand, is a live product in the same field. Both were dropped before any public release. |
+| Name | otherhand. One macro in `crates/rd-core/src/names.rs` and the `[[bin]]` names in `crates/rd-app/Cargo.toml` and `crates/rd-gui/Cargo.toml` hold it. | Checked against package registries (crates.io, npm, PyPI, Homebrew), GitHub and web search for products in the same field before the first release. Two earlier candidates were dropped for clashes. A trademark search by a person is still open. |
 | Public relays and lookup | Off. The n0 public relays and lookup service are never used. A relay is used only if the network names one. | No third party should see that two devices talk. |
 | How devices reach each other | Direct and Tailscale first; then a relay you run (`otherhand relay`). No paid hosting is needed or offered. | Nothing of ours sits in the middle. |
 | Router port opening | UPnP and NAT-PMP **off**. (The networking library's default is on.) | A tool about private access should not open your router by itself. |
@@ -39,4 +39,4 @@ reason to change it.
 | Reaching devices | Direct (LAN, Tailscale, public), then hole-punching with the network's relay, then through it. | |
 | Relay | `otherhand relay`: a headless member that cannot be controlled, with HTTP, PEM TLS or Let's Encrypt, and address discovery on UDP. Built and tested on loopback; the certificate paths have not been run against a real domain. | Setup page: [relay-setup.md](relay-setup.md). |
 | Joining through the relay | Not supported. | A new device has no proof of membership to give the relay yet. |
-| Renaming from farhand | On first start, the app and the command line copy the old `farhand-app` / `farhand` folder to the new name (the old one stays), and the Windows app drops the old start-with-Windows entry. | The device keeps its key and its place in the network. Covered by tests. The new bundle id means macOS asks for its permissions again. |
+| Older test folders | On first start, the app and the command line copy the config folder of the pre-release name to the new name (the old one stays), and the Windows app drops the old start-with-Windows entry. | The device keeps its key and its place in the network. Covered by tests. The new bundle id means macOS asks for its permissions again. |

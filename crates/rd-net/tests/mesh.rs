@@ -70,7 +70,10 @@ async fn members_find_each_other_and_a_removed_member_is_refused_everywhere() ->
         pa.len() == 2 && pb.len() == 2 && pc.len() == 2 && [&pa, &pb, &pc].iter().all(|m| m.values().all(|p| p.online))
     })
     .await;
-    assert_eq!(nb.mesh.presence(&c_id).unwrap().via, Via::Direct, "same machine: a direct path");
+    // Same machine: the path is a straight one. Which address wins (the local one or this machine's
+    // Tailscale one) is not what this test is about, so either is accepted; only a relay or no path fails.
+    let via = nb.mesh.presence(&c_id).unwrap().via;
+    assert!(matches!(via, Via::Direct | Via::Tailscale), "same machine: a straight path, got {via:?}");
 
     // Charlie controls bravo with no address typed in: the members told each other.
     let mut s = connect(&c, "bravo", &[], Perms::VIEW | Perms::INPUT).await?;

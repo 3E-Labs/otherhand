@@ -1,0 +1,65 @@
+[workspace]
+resolver = "2"
+members = ["crates/rd-core", "crates/rd-platform", "crates/rd-net", "crates/rd-app", "crates/rd-gui"]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2024"
+license = "MIT"
+authors = ["3E Studios LLC"]
+rust-version = "1.91"
+
+[workspace.dependencies]
+rd-core = { path = "crates/rd-core" }
+rd-platform = { path = "crates/rd-platform" }
+rd-net = { path = "crates/rd-net" }
+aes-gcm = "0.10"
+anyhow = "1"
+bitflags = { version = "2", features = ["serde"] }
+data-encoding = "2"
+getrandom = "0.3"
+hex = "0.4"
+hmac = "0.12"
+iroh = "1.5"
+iroh-base = { version = "1.5", features = ["key"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+rustls-pki-types = "1"
+iroh-relay = { version = "1.5", features = ["server"] }
+libc = "0.2"
+lz4_flex = "0.14"
+postcard = { version = "1", features = ["alloc"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+spake2 = "0.4"
+tokio = { version = "1", features = ["full"] }
+toml = "0.8"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+x11rb = { version = "0.14", features = ["xtest", "randr"] }
+arboard = { version = "3", default-features = false }
+clipboard-win = "5"
+clap = { version = "4", features = ["derive"] }
+tempfile = "3"
+windows-service = "0.8"
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Direct3D",
+  "Win32_Graphics_Direct3D11",
+  "Win32_Graphics_Dxgi",
+  "Win32_Graphics_Dxgi_Common",
+  "Win32_Graphics_Gdi",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_UI_HiDpi",
+  "Win32_System_DataExchange",
+  "Win32_System_Memory",
+  "Win32_System_StationsAndDesktops",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Threading",
+  "Win32_System_RemoteDesktop",
+  "Win32_Security",
+] }
+
+[profile.release]
+lto = "thin"

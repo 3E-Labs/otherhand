@@ -1,0 +1,27 @@
+[package]
+name = "rd-core"
+description = "Identity, roster, permissions, audit log, wire format and file rules."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+aes-gcm.workspace = true
+anyhow.workspace = true
+bitflags.workspace = true
+data-encoding.workspace = true
+getrandom.workspace = true
+hex.workspace = true
+hmac.workspace = true
+iroh-base.workspace = true
+libc.workspace = true
+lz4_flex.workspace = true
+postcard.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tokio.workspace = true
+toml.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

@@ -1,0 +1,18 @@
+[package]
+name = "rd-platform"
+description = "Screen capture, input injection, clipboard and the viewer window, per OS."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+rd-core.workspace = true
+
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+x11rb.workspace = true
+arboard.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true
+clipboard-win.workspace = true

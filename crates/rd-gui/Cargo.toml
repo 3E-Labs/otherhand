@@ -1,0 +1,33 @@
+[package]
+name = "rd-gui"
+description = "The window app: devices, pairing and the live remote screen, for Windows and macOS."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# The program released as otherhand.exe / otherhand.app (the command line app is also called `otherhand`).
+[[bin]]
+name = "otherhand-app"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+egui = { version = "0.37", default-features = false, features = ["default_fonts"] }
+rd-core.workspace = true
+rd-net.workspace = true
+rd-platform.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true
+clipboard-win.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSArray", "NSGeometry", "NSObject", "NSRunLoop", "NSTimer", "NSDate", "NSData", "NSProcessInfo", "NSThread"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "objc2-core-foundation", "NSApplication", "NSResponder", "NSView", "NSWindow", "NSEvent", "NSImage", "NSImageRep", "NSBitmapImageRep", "NSPasteboard", "NSGraphics", "NSColor", "NSScreen", "NSCursor", "NSRunningApplication", "NSMenu", "NSMenuItem", "NSGraphicsContext", "NSTrackingArea"] }
+
+[dev-dependencies]
+tempfile.workspace = true

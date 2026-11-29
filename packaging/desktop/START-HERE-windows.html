@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>otherhand for Windows: start here</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+:root{--ink:#0b0b0c;--soft:#6b6b68;--line:#e7e7e7;--cobalt:#1f3cff;--cobalt50:#f1f3ff;--signal:#f25c12;--signal50:#fff4ec}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.55 "Geist",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:720px;margin:0 auto;padding:36px 22px 60px}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:26px}
+.brand b{font-size:22px;letter-spacing:-.01em}
+.brand span{display:block;font:11px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);margin-top:4px}
+.mark{width:34px;height:26px;color:var(--cobalt)}
+h1{font-size:30px;letter-spacing:-.02em;margin:0 0 6px}
+.lead{color:var(--soft);margin:0 0 26px}
+ol{list-style:none;counter-reset:s;padding:0;margin:0}
+li{counter-increment:s;border:1px solid var(--line);border-radius:10px;padding:16px 18px 16px 62px;margin:0 0 12px;position:relative}
+li:before{content:counter(s);position:absolute;left:18px;top:15px;width:30px;height:30px;border-radius:50%;background:var(--cobalt);color:#fff;font-weight:600;display:flex;align-items:center;justify-content:center}
+li strong{display:block;margin-bottom:2px}
+li p{margin:4px 0 0;color:var(--soft)}
+.warn{border-left:4px solid var(--signal);background:var(--signal50);border-radius:8px;padding:10px 14px;margin:10px 0 0;color:#7a2a06;font-size:15px}
+.ok{border-left:4px solid var(--cobalt);background:var(--cobalt50);border-radius:8px;padding:10px 14px;margin:10px 0 0;font-size:15px}
+kbd,code{font:14px ui-monospace,Menlo,Consolas,monospace;background:#f4f4f1;border-radius:4px;padding:1px 6px}
+h2{font-size:18px;margin:30px 0 8px}
+.foot{margin-top:30px;color:var(--soft);font-size:14px}
+</style></head><body><main>
+<div class="brand"><svg class="mark" viewBox="0 0 30 23" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h14M2 11.5h20M2 20h14M16 3c5 0 5 8.5 0 8.5M16 11.5c5 0 5 8.5 0 8.5"/></svg><div><b>otherhand</b><span>by 3E Labs</span></div></div>
+<h1>Start here: otherhand on your PC</h1>
+<p class="lead">About five minutes. No command window. This is version @VERSION@ (build @BUILD@).</p>
+<ol>
+<li><strong>Take <code>otherhand.exe</code> out of the zip.</strong><p>Right-click the zip, choose <code>Extract All</code>, then <code>Extract</code>. Do not run it from inside the zip.</p></li>
+<li><strong>Double-click <code>otherhand.exe</code>.</strong>
+<div class="warn">Windows may show "Windows protected your PC". That is expected: otherhand is not sold through Microsoft. Press <code>More info</code>, then <code>Run anyway</code>.</div></li>
+<li><strong>Press <code>Install</code>.</strong><p>otherhand copies itself to its own folder and adds itself to the Start menu. You can then delete the download.</p></li>
+<li><strong>Name this PC and choose.</strong><p>First computer of your network: <code>Start my network</code>. Any other computer: <code>Join a network</code> (see the end).</p></li>
+<li><strong>Follow <code>Get this PC ready</code> in the otherhand window.</strong><p><code>Allow otherhand</code> lets your other devices reach this PC through the Windows Firewall: when Windows asks "Do you want to allow this app to make changes?", press <code>Yes</code>. <code>Stay ready</code> keeps this PC reachable with no window, also after a restart.</p></li>
+</ol>
+
+<h2>Coming from the older farhand?</h2>
+<p>otherhand is the new name of farhand. Close farhand first (and delete the old farhand folder when you like). On its first start otherhand copies farhand's folder, so this PC keeps its place in your network and nothing has to be joined again; the old folder is left where it is, and farhand's "start with Windows" entry is removed. Do the same on your other computer. Old and new versions cannot talk to each other, so update every computer.</p>
+
+<h2>Add another computer</h2>
+<ol>
+<li><strong>On the first computer: press <code>Add a device</code>, then <code>Copy code</code>.</strong><p>Send the code to the other computer: a message to yourself, an email, AirDrop, a USB stick. It works once, for ten minutes.</p></li>
+<li><strong>On the other computer: open otherhand and copy the code there.</strong><p>otherhand sees it and shows <code>Join that network</code>. Press it.</p></li>
+<li><strong>Both screens show the same four words. If they match, press <code>Yes, they match</code> on each.</strong><p>If they differ, press No and start again: it means someone else got the code.</p></li>
+</ol>
+<div class="ok">Then press <code>Connect</code> next to a device in the list to see and control it. Whenever something is wrong, the screen tells you what and what to do.</div>
+<p class="foot">otherhand by 3E Labs. Your devices talk to each other directly, encrypted. Nothing goes through an account or a server of ours. If you get stuck, send the log file named at the bottom of the main window to whoever gave you otherhand.</p>
+
+</main></body></html>

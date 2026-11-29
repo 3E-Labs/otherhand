@@ -1,0 +1,46 @@
+--- !tapi-tbd
+tbd-version:     4
+targets:         [ x86_64-macos, arm64-macos ]
+install-name:    '/System/Library/Frameworks/SystemConfiguration.framework/Versions/A/SystemConfiguration'
+current-version: 1
+exports:
+  - targets:         [ x86_64-macos, arm64-macos ]
+    symbols:         [ _SCDynamicStoreCopyProxies,
+                       _SCDynamicStoreCopyValue,
+                       _SCDynamicStoreCreateRunLoopSource,
+                       _SCDynamicStoreCreateWithOptions,
+                       _SCNetworkInterfaceCopyAll,
+                       _SCNetworkInterfaceGetBSDName,
+                       _SCNetworkInterfaceGetHardwareAddressString,
+                       _SCNetworkInterfaceGetInterfaceType,
+                       _SCNetworkInterfaceGetLocalizedDisplayName,
+                       _SCNetworkReachabilityCreateWithAddress,
+                       _SCNetworkReachabilityCreateWithAddressPair,
+                       _SCNetworkReachabilityCreateWithName,
+                       _SCNetworkReachabilityGetFlags,
+                       _SCNetworkReachabilityScheduleWithRunLoop,
+                       _SCNetworkReachabilityUnscheduleFromRunLoop,
+                       _SCNetworkServiceCopyAll,
+                       _SCNetworkServiceGetEnabled,
+                       _SCNetworkServiceGetInterface,
+                       _SCNetworkServiceGetServiceID,
+                       _SCNetworkSetCopyCurrent,
+                       _SCNetworkSetGetServiceOrder,
+                       _SCPreferencesCreate,
+                       _kSCDynamicStoreUseSessionKeys,
+                       _kSCNetworkInterfaceType6to4,
+                       _kSCNetworkInterfaceTypeBluetooth,
+                       _kSCNetworkInterfaceTypeBond,
+                       _kSCNetworkInterfaceTypeEthernet,
+                       _kSCNetworkInterfaceTypeFireWire,
+                       _kSCNetworkInterfaceTypeIEEE80211,
+                       _kSCNetworkInterfaceTypeIPSec,
+                       _kSCNetworkInterfaceTypeIPv4,
+                       _kSCNetworkInterfaceTypeL2TP,
+                       _kSCNetworkInterfaceTypeModem,
+                       _kSCNetworkInterfaceTypePPP,
+                       _kSCNetworkInterfaceTypePPTP,
+                       _kSCNetworkInterfaceTypeSerial,
+                       _kSCNetworkInterfaceTypeVLAN,
+                       _kSCNetworkInterfaceTypeWWAN ]
+...

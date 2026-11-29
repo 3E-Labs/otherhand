@@ -1,0 +1,26 @@
+[package]
+name = "rd-app"
+description = "The command line app."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# The product's working name. To rename, change it here and in rd-core/src/names.rs.
+[[bin]]
+name = "otherhand"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+hex.workspace = true
+rd-core.workspace = true
+rd-net.workspace = true
+rd-platform.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true
+windows-service.workspace = true

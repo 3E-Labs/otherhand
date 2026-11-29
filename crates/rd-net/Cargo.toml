@@ -1,0 +1,27 @@
+[package]
+name = "rd-net"
+description = "Connections: pairing, host sessions, controller sessions, the relay."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+data-encoding.workspace = true
+hex.workspace = true
+hmac.workspace = true
+iroh.workspace = true
+iroh-relay.workspace = true
+postcard.workspace = true
+rd-core.workspace = true
+rd-platform.workspace = true
+rustls.workspace = true
+rustls-pki-types.workspace = true
+serde.workspace = true
+sha2.workspace = true
+spake2.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

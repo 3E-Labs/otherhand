@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20(X11)-1F3CFF" alt="Platforms: Windows, macOS, Linux (X11)">
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20(X11%2C%20from%20source)-1F3CFF" alt="Platforms: Windows, macOS, Linux (X11, from source)">
   <img src="https://img.shields.io/badge/release-0.2.0-1F3CFF" alt="Release 0.2.0">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-1F3CFF" alt="Licence: MIT"></a>
 </p>
@@ -100,19 +100,6 @@ keeps your permission grants when you update.
 To remove otherhand, delete `otherhand.exe` and the folder
 `%APPDATA%\otherhand-app`. On a Mac, drag the app to the Bin and delete
 `~/Library/Application Support/otherhand-app`.
-
-### Coming from farhand
-
-otherhand is the new name of farhand, which was only ever used inside our own
-testing. If you have a farhand app:
-
-- Quit farhand first. On first start otherhand copies farhand's folder, so
-  the computer keeps its place in your network and nothing has to be joined
-  again. The old folder is left where it is.
-- **macOS will ask for Local network, Screen Recording and Accessibility one
-  more time**, because the app's identity changed and macOS ties those
-  permissions to it. The list in the window walks you through it.
-- Old and new versions cannot talk to each other. Update every computer.
 
 ## Using it
 

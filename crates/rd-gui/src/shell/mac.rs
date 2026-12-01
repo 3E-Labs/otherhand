@@ -437,8 +437,9 @@ pub fn run(spec: WindowSpec, handler: Box<dyn Handler>) -> Result<()> {
     window.setContentView(Some(&view));
     window.setDelegate(Some(ProtocolObject::from_ref(&*view)));
     if spec.banner {
-        // Top centre of the main screen, above other windows, on every Space, clicks pass through,
-        // and it never takes the keyboard from whoever is working.
+        // Top centre of the main screen, above other windows, on every Space. It takes clicks (its
+        // Stop button), and never the keyboard from whoever is working: a borderless window cannot
+        // become the key window.
         if let Some(screen) = objc2_app_kit::NSScreen::mainScreen(mtm) {
             let vf = screen.visibleFrame();
             let x = vf.origin.x + (vf.size.width - spec.width as f64) / 2.0;
@@ -446,7 +447,7 @@ pub fn run(spec: WindowSpec, handler: Box<dyn Handler>) -> Result<()> {
             window.setFrameOrigin(NSPoint::new(x, y));
         }
         window.setLevel(25);
-        window.setIgnoresMouseEvents(true);
+        window.setIgnoresMouseEvents(false);
         window.setHidesOnDeactivate(false);
         window.setCollectionBehavior(objc2_app_kit::NSWindowCollectionBehavior::CanJoinAllSpaces | objc2_app_kit::NSWindowCollectionBehavior::Stationary | objc2_app_kit::NSWindowCollectionBehavior::FullScreenAuxiliary);
         window.orderFrontRegardless();

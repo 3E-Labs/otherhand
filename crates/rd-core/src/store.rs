@@ -200,7 +200,22 @@ impl Home {
     /// Set up the owner's first device: a device key, the owner key, and a roster
     /// that lists this device. Returns the owner key so it can be written down.
     pub fn init_owner(&self, info: &DeviceInfo) -> Result<SecretKey> {
-        let dev = self.init(info)?;
+        self.init(info)?;
+        self.become_owner()
+    }
+
+    /// Start a network on a device that was set up but is not in a network yet (it has a device
+    /// key, and neither a roster nor an owner key): make the owner key and a roster that lists
+    /// this device. Refuses on a device that already has a network, so it can never replace one.
+    pub fn become_owner(&self) -> Result<SecretKey> {
+        ensure!(self.is_initialised(), "{} has no device key yet", self.dir.display());
+        ensure!(
+            !self.path("roster.bin").exists() && !self.has_owner_key(),
+            "{} already holds a network; refusing to start another over it",
+            self.dir.display()
+        );
+        let info = self.info()?;
+        let dev = self.device_key()?;
         let owner = SecretKey::generate();
         self.save_owner_key(&owner)?;
         let mut r = Roster::new(owner.public());
@@ -449,6 +464,31 @@ mod tests {
         std::fs::write(old.join("inbox/sub/file.txt"), b"kept").unwrap();
         std::fs::write(old.join("app.lock"), b"").unwrap();
         (old, new)
+    }
+
+    #[test]
+    fn an_unfinished_device_can_start_a_network_but_never_over_one() {
+        let tmp = tempfile::tempdir().unwrap();
+        let home = Home { dir: tmp.path().join("app") };
+        let info = DeviceInfo { name: "desk".into(), roles: Roles { host: true, controller: true } };
+        assert!(home.become_owner().is_err(), "a computer with no device key is not set up yet");
+        let key = home.init(&info).unwrap();
+        assert!(home.roster().unwrap().is_none());
+        let owner = home.become_owner().unwrap();
+        assert_eq!(home.device_key().unwrap().public(), key.public(), "the device keeps its key");
+        let r = home.roster().unwrap().unwrap();
+        assert_eq!(r.owner, owner.public());
+        assert_eq!(r.devices.len(), 1);
+        assert!(home.has_owner_key());
+        // Now it has a network: nothing may start another over it.
+        let before = std::fs::read(home.path("owner.key")).unwrap();
+        assert!(home.become_owner().is_err());
+        assert_eq!(std::fs::read(home.path("owner.key")).unwrap(), before);
+        // A device that joined (a roster, no owner key) is refused too.
+        let joined = Home { dir: tmp.path().join("joined") };
+        joined.init(&info).unwrap();
+        std::fs::write(joined.path("roster.bin"), b"a roster").unwrap();
+        assert!(joined.become_owner().is_err());
     }
 
     #[test]

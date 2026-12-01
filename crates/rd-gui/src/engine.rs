@@ -46,6 +46,7 @@ pub fn app_home() -> Result<Home> {
 pub fn app_home_in(base: &Path) -> Result<Home> {
     let dir = base.join("otherhand-app");
     let legacy = base.join(format!("{}-app", rd_core::names::LEGACY_NAME));
+    set_aside_folder_without_network(&dir, &legacy);
     match rd_core::store::adopt_legacy_dir(&dir, &legacy) {
         Ok(rd_core::store::Adopted::Copied) => {
             tracing::info!("carried {} over to {}", legacy.display(), dir.display());
@@ -58,6 +59,79 @@ pub fn app_home_in(base: &Path) -> Result<Home> {
         Err(e) => tracing::warn!("could not carry {} over: {e:#}", legacy.display()),
     }
     Ok(Home { dir })
+}
+
+/// The new folder exists but holds no network (a first run left half way, or a folder something
+/// made by opening the app once), while the old farhand folder holds one: the network must not
+/// stay out of reach because of that. The new folder is moved aside (renamed, never deleted, so
+/// the half-made device is kept too) and the old network is carried over in its place. A new
+/// folder that holds a network of its own, or one another otherhand is running in, is left alone.
+fn set_aside_folder_without_network(dir: &Path, legacy: &Path) {
+    let mine = Home { dir: dir.to_path_buf() };
+    let old = Home { dir: legacy.to_path_buf() };
+    let old_has_network = old.is_initialised() && old.is_mesh() && old.path("roster.bin").is_file();
+    if !dir.is_dir() || mine.path("roster.bin").exists() || !old_has_network {
+        return;
+    }
+    if !crate::instance::wait_free(dir, Duration::ZERO) {
+        return;
+    }
+    match mine.retire() {
+        Ok(to) => tracing::info!("{} held no network; moved aside to {}", dir.display(), to.display()),
+        Err(e) => tracing::warn!("could not move {} aside: {e:#}", dir.display()),
+    }
+}
+
+/// What this computer's app folder holds, for choosing the first screen.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Setup {
+    /// Nothing yet: the first run.
+    Fresh,
+    /// A device key but no network: an earlier first run was left half way.
+    Unfinished,
+    /// A network whose list of devices opens: the home screen.
+    Network,
+    /// A network is here but its list of devices cannot be opened (the reason, for details).
+    Unreadable(String),
+}
+
+pub fn setup_of(home: &Home) -> Setup {
+    if !home.is_initialised() {
+        return Setup::Fresh;
+    }
+    match home.roster() {
+        Ok(Some(_)) => Setup::Network,
+        Ok(None) => Setup::Unfinished,
+        Err(e) => Setup::Unreadable(format!("{e:#}")),
+    }
+}
+
+/// What to tell the person when the list of devices is there but cannot be opened.
+pub fn unreadable_message(reason: &str, folder: &Path) -> Plain {
+    let low = reason.to_lowercase();
+    let what = if low.contains("signature") || low.contains("owner") {
+        "Your network is on this computer, but otherhand could not check its list of devices."
+    } else {
+        "Your network is on this computer, but otherhand could not read its list of devices."
+    };
+    Plain::new(
+        what,
+        format!("Nothing was changed or deleted: your devices and your network key are exactly as they were. Press Try again. If this stays, send the file app.log from {} to the person who gave you this app, and do not start a new network.", folder.display()),
+    )
+    .with_detail(reason.to_string())
+}
+
+/// A computer that was set up but is not in a network yet (`Setup::Unfinished`): carry on from the
+/// choice. It keeps its device key; a changed name is saved; starting a network makes the owner
+/// key and the first list here. A computer that has a network is refused, never overwritten.
+pub fn resume_device(home: &Home, name: &str, owner: bool) -> Result<()> {
+    anyhow::ensure!(setup_of(home) == Setup::Unfinished, "this computer is already in a network");
+    let info = DeviceInfo { name: clean_name(name), roles: roles_for_this_os() };
+    home.save_info(&info)?;
+    if owner {
+        home.become_owner()?;
+    }
+    Ok(())
 }
 
 /// An earlier build paired devices one by one and made this folder. The network works differently,
@@ -326,9 +400,9 @@ impl Engine {
 
     /// Remove a member (this device holds the network key). The others learn it from each other.
     pub fn remove_member(&self, id: &PublicKey) -> Result<String> {
-        let (name, v) = mesh::remove_member(&self.home(), id)?;
+        let (name, _v) = mesh::remove_member(&self.home(), id)?;
         self.mesh.poke();
-        Ok(format!("Removed {name} (member list version {v}). Your other devices learn it from each other; one that is off learns when it is next on."))
+        Ok(format!("Removed {name}. Your other devices learn about it from each other; one that is off learns when it is next on."))
     }
 
     /// Set (or clear) the network's relay, then pick it up here. Other members get it by syncing.
@@ -354,7 +428,7 @@ impl Engine {
                 Ok(())
             })();
             let _ = tx.send(match r {
-                Ok(()) => Msg::Info(format!("Backup saved to {}. Keep the file and the passphrase apart.", path.display())),
+                Ok(()) => Msg::Info(format!("Backup saved to {}. Keep the file and its password in different places.", path.display())),
                 Err(e) => Msg::Failed(plain::explain(&format!("{e:#}"), Where::Other, None)),
             });
         });
@@ -370,7 +444,7 @@ impl Engine {
                 home.restore_owner_key(&key)
             })();
             let _ = tx.send(match r {
-                Ok(()) => Msg::Info("This device now holds the network key. Use it from one device at a time.".into()),
+                Ok(()) => Msg::Info("This computer now approves new devices. Use the network from one computer at a time.".into()),
                 Err(e) => Msg::Failed(plain::explain(&format!("{e:#}"), Where::Other, None)),
             });
         });
@@ -537,6 +611,81 @@ fn closing(reason: &str, device: &str) -> Plain {
 #[allow(dead_code)]
 pub fn tailscale_hint() -> Option<std::net::Ipv4Addr> {
     endpoint::tailscale_ipv4()
+}
+
+/// Real folders made by the farhand command-line app from before the rename (see
+/// `tests/fixtures/farhand-era/make-fixtures.sh`): an owner and a member of one network. The
+/// carry-over is tested against these, not against folders today's code made itself.
+#[cfg(test)]
+pub(crate) mod farhand_era {
+    use std::path::{Path, PathBuf};
+
+    pub const BACKUP_PASSPHRASE: &str = "correct horse battery staple";
+    /// The three words farhand's own `members` command printed for this network.
+    pub const NETWORK_WORDS: &str = "basin blimp jam";
+
+    pub fn fixture(name: &str) -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/farhand-era").join(name)
+    }
+
+    /// Put one fixture where the old app kept it: `<base>/farhand-app`, as an old app left it
+    /// (owner-only files, its own folder written into policy.toml).
+    pub fn install(base: &Path, who: &str) -> PathBuf {
+        let dest = base.join("farhand-app");
+        copy(&fixture(who), &dest);
+        let policy = std::fs::read_to_string(dest.join("policy.toml")).unwrap();
+        std::fs::write(dest.join("policy.toml"), policy.replace("@FARHAND_APP@", &dest.display().to_string())).unwrap();
+        std::fs::create_dir_all(dest.join("inbox")).unwrap();
+        std::fs::create_dir_all(dest.join("outbox")).unwrap();
+        dest
+    }
+
+    fn copy(from: &Path, to: &Path) {
+        std::fs::create_dir_all(to).unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(to, std::fs::Permissions::from_mode(0o700)).unwrap();
+        }
+        for e in std::fs::read_dir(from).unwrap() {
+            let e = e.unwrap();
+            let target = to.join(e.file_name());
+            std::fs::copy(e.path(), &target).unwrap();
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o600)).unwrap();
+            }
+        }
+    }
+
+    /// Is the old folder as farhand left it? Every file it had is there with the same bytes. The
+    /// one thing that may have been added is `stop.request`, the empty hand-over note that asks a
+    /// farhand still running in the background to leave (it removes the note itself).
+    pub fn untouched(dir: &Path, before: &[(String, Vec<u8>)]) -> bool {
+        let mut after = snapshot(dir);
+        after.retain(|(name, _)| name != "stop.request");
+        after == before
+    }
+
+    /// Every file under a folder, with its bytes, to show a folder was not touched.
+    pub fn snapshot(dir: &Path) -> Vec<(String, Vec<u8>)> {
+        fn walk(root: &Path, dir: &Path, out: &mut Vec<(String, Vec<u8>)>) {
+            for e in std::fs::read_dir(dir).unwrap() {
+                let p = e.unwrap().path();
+                if p.is_dir() {
+                    out.push((format!("{}/", p.strip_prefix(root).unwrap().display()), vec![]));
+                    walk(root, &p, out);
+                } else {
+                    out.push((p.strip_prefix(root).unwrap().display().to_string(), std::fs::read(&p).unwrap()));
+                }
+            }
+        }
+        let mut out = vec![];
+        walk(dir, dir, &mut out);
+        out.sort();
+        out
+    }
 }
 
 #[cfg(test)]
@@ -802,5 +951,192 @@ mod tests {
         eb.key_restore(file, "a long enough passphrase".into());
         wait(&eb.rx, |m| matches!(m, Msg::Info(_)).then_some(()));
         assert!(b.has_owner_key());
+    }
+
+    // ---- a network made by farhand, carried over to otherhand ------------------------------------
+
+    use super::farhand_era::{self, BACKUP_PASSPHRASE, NETWORK_WORDS};
+
+    fn names_in(h: &Home) -> Vec<String> {
+        let mut n: Vec<String> = h.roster().unwrap().unwrap().devices.iter().map(|d| d.name.clone()).collect();
+        n.sort();
+        n
+    }
+
+    /// The owner's computer (the PC in the field): a folder farhand made, first start of otherhand.
+    /// It must open on the home screen with the same network, the same network key and the same
+    /// members, with no code and no joining, and the old folder must not change by a byte.
+    #[test]
+    fn the_owners_farhand_folder_opens_on_the_devices_with_its_network_key_and_members() {
+        let tmp = tempfile::tempdir().unwrap();
+        let old = farhand_era::install(tmp.path(), "owner");
+        let before = farhand_era::snapshot(&old);
+        let owner_key_before = std::fs::read(old.join("owner.key")).unwrap();
+        let device_before = std::fs::read(old.join("device.key")).unwrap();
+        let roster_before = std::fs::read(old.join("roster.bin")).unwrap();
+
+        // Today's code reading the old roster as it is: this is the line that used to fail
+        // ("roster signature does not verify"), which sent the app to the join screen.
+        let as_it_was = Home { dir: old.clone() };
+        assert!(as_it_was.roster().unwrap().is_some(), "a roster farhand signed opens");
+
+        let home = app_home_in(tmp.path()).unwrap();
+        assert_eq!(home.dir, tmp.path().join("otherhand-app"));
+        assert_eq!(setup_of(&home), Setup::Network, "the first screen is the home screen, not the join screen");
+        assert_eq!(std::fs::read(home.path("owner.key")).unwrap(), owner_key_before, "the network key came along, byte for byte");
+        assert_eq!(std::fs::read(home.path("device.key")).unwrap(), device_before, "same device, same key");
+        assert_eq!(std::fs::read(home.path("roster.bin")).unwrap(), roster_before, "the signed list is carried over as it is");
+        assert!(home.has_owner_key() && home.owner_key().is_ok());
+        assert_eq!(names_in(&home), vec!["Studio Mac".to_string(), "Studio PC".to_string()], "its members");
+        assert_eq!(home.info().unwrap().name, "Studio PC");
+        assert_eq!(rd_core::mesh::network_words(&home.roster().unwrap().unwrap().owner), NETWORK_WORDS, "the network shows the words farhand showed");
+
+        // What farhand wrote beside the list works too.
+        assert!(!home.records().is_empty() && home.records().len() == home.signed_records().len(), "its address records still verify");
+        let key = home.device_key().unwrap();
+        let entries = rd_core::audit::verify(&home.audit_path(), &key.public()).unwrap();
+        assert!(entries.len() >= 3, "its audit log still checks");
+        let _ = rd_core::audit::AuditLog::open(&home.audit_path(), key).unwrap();
+        let set_aside = std::fs::read_dir(&home.dir).unwrap().filter_map(|e| e.ok()).any(|e| e.file_name().to_string_lossy().contains("failed-check"));
+        assert!(!set_aside, "the audit log was not set aside as damaged");
+        let policy = home.policy().unwrap();
+        assert_eq!(policy.inbox, home.dir.join("inbox"), "the inbox moved with the folder");
+
+        // The old folder is exactly as farhand left it, and a second start changes nothing.
+        assert!(farhand_era::untouched(&old, &before), "the old folder was not changed");
+        let again = app_home_in(tmp.path()).unwrap();
+        assert_eq!(setup_of(&again), Setup::Network);
+        assert!(farhand_era::untouched(&old, &before));
+        assert!(retire_old_setup(&home).unwrap().is_none(), "a network folder is not set aside");
+    }
+
+    /// The Mac (a member that joined by a code): the same, without a network key.
+    #[test]
+    fn a_members_farhand_folder_opens_on_the_devices_too() {
+        let tmp = tempfile::tempdir().unwrap();
+        let old = farhand_era::install(tmp.path(), "member");
+        let before = farhand_era::snapshot(&old);
+        let home = app_home_in(tmp.path()).unwrap();
+        assert_eq!(setup_of(&home), Setup::Network);
+        assert!(!home.has_owner_key(), "a member never holds the network key");
+        assert_eq!(names_in(&home), vec!["Studio Mac".to_string(), "Studio PC".to_string()]);
+        assert_eq!(home.info().unwrap().name, "Studio Mac");
+        assert_eq!(rd_core::mesh::network_words(&home.roster().unwrap().unwrap().owner), NETWORK_WORDS);
+        assert!(farhand_era::untouched(&old, &before));
+    }
+
+    /// A key backup farhand wrote still opens, and gives back the very key the PC carries.
+    #[test]
+    fn a_key_backup_made_by_farhand_still_restores_the_network_key() {
+        let tmp = tempfile::tempdir().unwrap();
+        farhand_era::install(tmp.path(), "owner");
+        let home = app_home_in(tmp.path()).unwrap();
+        let text = std::fs::read_to_string(farhand_era::fixture("key.backup")).unwrap();
+        assert!(text.starts_with("farhand-key-backup-1:"), "a real farhand backup");
+        let key = rd_core::keybackup::open(&text, BACKUP_PASSPHRASE).unwrap();
+        assert_eq!(key.public(), home.owner_key().unwrap().public());
+    }
+
+    /// The other way the PC could have got here: otherhand had already made its own folder and
+    /// left it half way (a name was typed, nothing started or joined). The network must not stay
+    /// out of reach because of that; the half-made folder is kept, set aside, not deleted.
+    #[test]
+    fn a_half_made_otherhand_folder_does_not_keep_the_farhand_network_out() {
+        let tmp = tempfile::tempdir().unwrap();
+        let old = farhand_era::install(tmp.path(), "owner");
+        let before = farhand_era::snapshot(&old);
+        let half = Home { dir: tmp.path().join("otherhand-app") };
+        half.init(&DeviceInfo { name: "Half".into(), roles: Roles { host: true, controller: true } }).unwrap();
+        assert_eq!(setup_of(&half), Setup::Unfinished);
+        let half_key = std::fs::read(half.path("device.key")).unwrap();
+
+        let home = app_home_in(tmp.path()).unwrap();
+        assert_eq!(setup_of(&home), Setup::Network, "opens on the farhand network");
+        assert_eq!(home.info().unwrap().name, "Studio PC");
+        let aside: Vec<_> = std::fs::read_dir(tmp.path()).unwrap().filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.file_name().unwrap().to_string_lossy().starts_with("otherhand-app-before-")).collect();
+        assert_eq!(aside.len(), 1, "the half-made folder was moved aside");
+        assert_eq!(std::fs::read(aside[0].join("device.key")).unwrap(), half_key, "and kept, not deleted");
+        assert!(farhand_era::untouched(&old, &before));
+    }
+
+    /// A computer that already has a network of its own in the new folder is never replaced.
+    #[test]
+    fn an_otherhand_folder_with_a_network_is_never_replaced_by_the_farhand_one() {
+        let tmp = tempfile::tempdir().unwrap();
+        farhand_era::install(tmp.path(), "owner");
+        let mine = Home { dir: tmp.path().join("otherhand-app") };
+        mine.init_owner(&DeviceInfo { name: "Mine".into(), roles: Roles { host: true, controller: true } }).unwrap();
+        let roster = std::fs::read(mine.path("roster.bin")).unwrap();
+        let home = app_home_in(tmp.path()).unwrap();
+        assert_eq!(setup_of(&home), Setup::Network);
+        assert_eq!(std::fs::read(home.path("roster.bin")).unwrap(), roster);
+        assert_eq!(home.info().unwrap().name, "Mine");
+        let aside = std::fs::read_dir(tmp.path()).unwrap().filter_map(|e| e.ok()).any(|e| e.file_name().to_string_lossy().contains("-before-"));
+        assert!(!aside, "nothing was moved aside");
+    }
+
+    /// Another otherhand running in the new folder: leave it alone, whatever the old folder holds.
+    #[test]
+    fn a_folder_another_otherhand_is_running_in_is_left_alone() {
+        let tmp = tempfile::tempdir().unwrap();
+        farhand_era::install(tmp.path(), "owner");
+        let half = Home { dir: tmp.path().join("otherhand-app") };
+        half.init(&DeviceInfo { name: "Half".into(), roles: Roles { host: true, controller: true } }).unwrap();
+        let _running = crate::instance::acquire(&half.dir, crate::instance::Role::Window, Duration::ZERO).unwrap();
+        let home = app_home_in(tmp.path()).unwrap();
+        assert_eq!(setup_of(&home), Setup::Unfinished, "not moved while it runs");
+        assert!(half.is_initialised());
+    }
+
+    /// A network that is here but cannot be opened is said so in words, never turned into a join.
+    #[test]
+    fn a_network_that_cannot_be_opened_is_told_in_plain_words() {
+        let tmp = tempfile::tempdir().unwrap();
+        farhand_era::install(tmp.path(), "owner");
+        let home = app_home_in(tmp.path()).unwrap();
+        let good = std::fs::read(home.path("roster.bin")).unwrap();
+        // Damaged bytes in the list.
+        let mut bad = good.clone();
+        let last = bad.len() - 1;
+        bad[last] ^= 1;
+        std::fs::write(home.path("roster.bin"), &bad).unwrap();
+        let Setup::Unreadable(why) = setup_of(&home) else { panic!("a damaged list must not look like a computer with no network") };
+        let msg = unreadable_message(&why, &home.dir);
+        assert!(msg.what.contains("could not"), "{}", msg.what);
+        assert!(msg.fix.contains("Nothing was changed or deleted"));
+        assert!(msg.fix.contains("do not start a new network"));
+        for developer_word in ["roster", "signature", "owner", "QUIC", "endpoint"] {
+            assert!(!msg.what.to_lowercase().contains(&developer_word.to_lowercase()) && !msg.fix.to_lowercase().contains(&developer_word.to_lowercase()), "{developer_word}");
+        }
+        assert!(msg.detail.contains("roster") || msg.detail.contains("signature") || msg.detail.contains("parse"), "the raw reason is kept for the details");
+        // Put the list back: it opens again.
+        std::fs::write(home.path("roster.bin"), &good).unwrap();
+        assert_eq!(setup_of(&home), Setup::Network);
+    }
+
+    /// A computer set up and left before it joined: the choice comes back, and it can start a
+    /// network in place with the device it already has; a computer with a network cannot.
+    #[test]
+    fn an_unfinished_computer_goes_back_to_the_choice_and_can_start_a_network() {
+        let tmp = tempfile::tempdir().unwrap();
+        let home = Home { dir: tmp.path().join("otherhand-app") };
+        assert_eq!(setup_of(&home), Setup::Fresh);
+        init_device(&home, "Desk", false).unwrap();
+        assert_eq!(setup_of(&home), Setup::Unfinished);
+        let device = std::fs::read(home.path("device.key")).unwrap();
+        resume_device(&home, "Desk renamed", true).unwrap();
+        assert_eq!(setup_of(&home), Setup::Network);
+        assert_eq!(std::fs::read(home.path("device.key")).unwrap(), device, "it keeps its device key");
+        assert_eq!(home.info().unwrap().name, "Desk renamed");
+        assert!(home.has_owner_key());
+        let owner = std::fs::read(home.path("owner.key")).unwrap();
+        assert!(resume_device(&home, "Again", true).is_err(), "a computer with a network is never started over");
+        assert_eq!(std::fs::read(home.path("owner.key")).unwrap(), owner);
+
+        // Joining instead: nothing to make, the device stays as it is.
+        let joiner = Home { dir: tmp.path().join("joiner") };
+        init_device(&joiner, "Laptop", false).unwrap();
+        resume_device(&joiner, "Laptop", false).unwrap();
+        assert_eq!(setup_of(&joiner), Setup::Unfinished);
     }
 }

@@ -74,8 +74,13 @@ impl Shell for NullShell {
 fn screenshot(mut h: Box<dyn Handler>, out: &str, w: u32, h_px: u32, scale: f32) -> anyhow::Result<()> {
     let mut sh = NullShell;
     h.event(shell::Ev::Resize { w, h: h_px, scale }, &mut sh);
-    for _ in 0..6 {
+    // Each tick runs a layout pass only when something asks for one: make every pass count, so the
+    // picture is laid out as the real window would be after a few frames.
+    // Time passes between the passes too, so a popup that fades in is fully there in the picture.
+    for _ in 0..8 {
+        h.event(shell::Ev::Focus(true), &mut sh);
         h.tick(&mut sh);
+        std::thread::sleep(std::time::Duration::from_millis(40));
     }
     let mut fb = FrameBuf::new(w, h_px);
     h.paint(&mut fb);
@@ -101,11 +106,19 @@ fn real_main(args: &[String]) -> anyhow::Result<()> {
         Some("--screenshot") => {
             let out = args.get(1).cloned().unwrap_or_else(|| "otherhand.png".into());
             let which = args.get(2).map(String::as_str).unwrap_or("devices");
+            // `NAME@min` draws the screen at the smallest window size the app allows (560 by 480).
+            let (which, min) = match which.strip_suffix("@min") {
+                Some(name) => (name, true),
+                None => (which, false),
+            };
             let scale: f32 = args.get(3).and_then(|s| s.parse().ok()).unwrap_or(1.0);
-            let (w, h) = ((760.0 * scale) as u32, (720.0 * scale) as u32);
+            let (w, h) = if min { ((560.0 * scale) as u32, (480.0 * scale) as u32) } else { ((760.0 * scale) as u32, (720.0 * scale) as u32) };
             let (h1, w1, h_px) = match which {
                 "viewer" => (viewer::ViewerApp::demo(), 1280.0 * scale, 800.0 * scale),
-                "banner" => (Box::new(banner::BannerApp::new("otherhand: this computer is being controlled".into())) as Box<dyn Handler>, banner::WIDTH * scale, banner::HEIGHT * scale),
+                "viewer-menu" => (viewer::ViewerApp::demo_menu(), 1280.0 * scale, 800.0 * scale),
+                "viewer-connecting" => (viewer::ViewerApp::demo_connecting(), 1280.0 * scale, 800.0 * scale),
+                "banner" => (Box::new(banner::BannerApp::demo("otherhand session: Laptop (view, input, clipboard)".into())) as Box<dyn Handler>, banner::WIDTH * scale, banner::HEIGHT * scale),
+                "banner-stopping" => (Box::new(banner::BannerApp::demo_stopping("otherhand session: Laptop (view, input, clipboard)".into())) as Box<dyn Handler>, banner::WIDTH * scale, banner::HEIGHT * scale),
                 "viewer-ended" => (viewer::ViewerApp::demo_ended(), 1280.0 * scale, 800.0 * scale),
                 other => (app::demo_screen(other), w as f32, h as f32),
             };
@@ -117,14 +130,14 @@ fn real_main(args: &[String]) -> anyhow::Result<()> {
             let _ = init_logging(&home);
             let app = viewer::ViewerApp::new(home, name.clone())?;
             shell::run(
-                WindowSpec { title: format!("otherhand - {name}"), width: 1280.0, height: 800.0, min_width: 480.0, min_height: 320.0, banner: false },
+                WindowSpec { title: format!("otherhand - {name}"), width: 1280.0, height: 800.0, min_width: 640.0, min_height: 400.0, banner: false },
                 Box::new(app),
             )
         }
         Some("--banner") => {
-            let text = args.get(1).cloned().unwrap_or_else(|| "otherhand: this computer is being controlled".into());
+            let text = args.get(1).cloned().unwrap_or_else(|| "otherhand: another of your devices is controlling this Mac".into());
             shell::run(
-                WindowSpec { title: "otherhand banner".into(), width: banner::WIDTH, height: banner::HEIGHT, min_width: 100.0, min_height: 20.0, banner: true },
+                WindowSpec { title: "otherhand banner".into(), width: banner::WIDTH, height: banner::HEIGHT, min_width: banner::WIDTH, min_height: banner::HEIGHT, banner: true },
                 Box::new(banner::BannerApp::new(text)),
             )
         }

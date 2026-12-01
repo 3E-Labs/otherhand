@@ -118,7 +118,7 @@ pub fn explain(raw: &str, at: Where, device: Option<&str>) -> Plain {
     if has(&low, &["timed out reaching", "could not reach", "timed out"]) {
         return p(
             format!("Could not reach {}.", if device.is_some() || who != "The other computer" { who.as_str() } else { "that computer" }),
-            "Check that it is on with otherhand open, and that both computers are online. Devices in different places need Tailscale or a relay (Network settings).",
+            "Check that it is on with otherhand open, and that both computers are online. Devices in different places need Tailscale or a helper server (set it in Settings).",
         );
     }
     if low.contains("no reply from the host") {
@@ -140,7 +140,7 @@ pub fn explain(raw: &str, at: Where, device: Option<&str>) -> Plain {
         return p("This device was removed from the network.".into(), "Join again with a new code from the first device.");
     }
     if has(&low, &["no roster yet", "pair it first"]) {
-        return p("This device has not joined a network yet.".into(), "Open otherhand and choose Start my network or Join a network.");
+        return p("This device has not joined a network yet.".into(), "Open otherhand and choose Start my network or Join my network.");
     }
 
     // ---- joining with a code --------------------------------------------------------------------
@@ -183,7 +183,7 @@ pub fn explain(raw: &str, at: Where, device: Option<&str>) -> Plain {
         );
     }
     if has(&low, &["could not open the network endpoint", "bind "]) {
-        return p("otherhand could not start its network connection on this computer.".into(), "Check that the computer is online, then close and reopen otherhand. If it repeats, send the log file (path at the bottom of the main window).");
+        return p("otherhand could not start its network connection on this computer.".into(), "Check that the computer is online, then close and reopen otherhand. If it repeats, send the log file: Settings shows where it is.");
     }
     if has(&low, &["network is unreachable", "no route to host", "os error 101", "os error 51", "os error 10051"]) {
         return p("This computer is not on a network right now.".into(), "Connect to Wi-Fi or a cable, then try again.");
@@ -203,7 +203,7 @@ pub fn explain(raw: &str, at: Where, device: Option<&str>) -> Plain {
         Where::Network => "This device could not get on the network.",
         Where::Other => "That did not work.",
     };
-    p(what.into(), "Try once more. If it repeats, send the log file: its path is at the bottom of the main window.")
+    p(what.into(), "Try once more. If it repeats, send the log file: Settings shows where it is.")
 }
 
 /// Find a otherhand code in whatever was pasted: a code with spaces or line breaks from a mail

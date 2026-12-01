@@ -1,0 +1,5 @@
+name = "Studio PC"
+
+[roles]
+host = true
+controller = true

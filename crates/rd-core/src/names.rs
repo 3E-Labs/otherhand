@@ -31,6 +31,15 @@ pub const JOIN_PREFIX: &str = concat!(app_name!(), "-join-1:");
 /// What this program was called before it was `otherhand`: the name of its old config folders.
 pub const LEGACY_NAME: &str = "farhand";
 
+/// The same name as a macro, for `concat!`: the signed texts and the key backup of a network made
+/// before the rename start with it, and still have to verify (see `roster::SignedRoster::open`).
+#[macro_export]
+macro_rules! legacy_name {
+    () => {
+        "farhand"
+    };
+}
+
 /// Environment variable that overrides the config folder.
 pub const HOME_ENV: &str = "OTHERHAND_HOME";
 

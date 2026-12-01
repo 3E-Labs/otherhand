@@ -38,6 +38,14 @@ fn signing_input(body: &[u8]) -> Vec<u8> {
     v
 }
 
+/// The signed text of a record made before the rename (see `roster::SignedRoster::open`).
+fn legacy_signing_input(body: &[u8]) -> Vec<u8> {
+    let mut v = Vec::with_capacity(body.len() + 32);
+    v.extend_from_slice(concat!(crate::legacy_name!(), " peer record v1\0").as_bytes());
+    v.extend_from_slice(body);
+    v
+}
+
 impl PeerRecord {
     pub fn new(id: PublicKey, addrs: Vec<String>) -> PeerRecord {
         PeerRecord { id, seq: crate::now_ms(), addrs }
@@ -60,8 +68,10 @@ impl SignedRecord {
         ensure!(self.body.len() <= 2048, "record too large");
         let mut rec: PeerRecord = postcard::from_bytes(&self.body).context("record does not parse")?;
         let sig_bytes: [u8; 64] = self.sig.as_slice().try_into().map_err(|_| anyhow::anyhow!("bad signature length"))?;
+        let sig = Signature::from_bytes(&sig_bytes);
         rec.id
-            .verify(&signing_input(&self.body), &Signature::from_bytes(&sig_bytes))
+            .verify(&signing_input(&self.body), &sig)
+            .or_else(|_| rec.id.verify(&legacy_signing_input(&self.body), &sig))
             .map_err(|_| anyhow::anyhow!("record signature does not verify"))?;
         rec.addrs.retain(|a| a.parse::<SocketAddr>().is_ok());
         rec.addrs.truncate(MAX_ADDRS);
@@ -107,13 +117,14 @@ pub fn is_tailscale(ip: &std::net::IpAddr) -> bool {
     }
 }
 
-/// Ten words that name a network without revealing anything: the first bytes of a hash of
-/// the network's public key. Every member shows the same words, so two people can see they are in
-/// the same network.
+/// Words that name a network without revealing anything: the first bytes of a hash of the
+/// network's public key. Every member shows the same words, so two people can see they are in
+/// the same network. The hash keeps the name farhand gave it, so a network made before the rename
+/// shows the same words it always did (a display name only, nothing is checked against it).
 pub fn network_words(owner: &PublicKey) -> String {
     use sha2::{Digest, Sha256};
     let mut h = Sha256::new();
-    h.update(concat!(crate::app_name!(), " network name\0").as_bytes());
+    h.update(concat!(crate::legacy_name!(), " network name\0").as_bytes());
     h.update(owner.as_bytes());
     let d = h.finalize();
     crate::words::encode(&d[..3])
@@ -138,6 +149,21 @@ mod tests {
 
         let other = SecretKey::generate();
         assert!(PeerRecord::new(k.public(), vec![]).sign(&other).is_err(), "only the device itself signs");
+    }
+
+    #[test]
+    fn a_record_signed_before_the_rename_still_opens() {
+        let k = SecretKey::generate();
+        let rec = PeerRecord::new(k.public(), vec!["10.0.0.5:47110".into()]);
+        let body = postcard::to_allocvec(&rec).unwrap();
+        let sig = k.sign(&legacy_signing_input(&body));
+        let old = SignedRecord { body: body.clone(), sig: sig.to_bytes().to_vec() };
+        assert_ne!(legacy_signing_input(b"x"), signing_input(b"x"));
+        assert_eq!(old.open().unwrap().addrs, vec!["10.0.0.5:47110".to_string()]);
+        // Someone else's signature over the old form is still refused.
+        let other = SecretKey::generate();
+        let forged = SignedRecord { body, sig: other.sign(&legacy_signing_input(&old.body)).to_bytes().to_vec() };
+        assert!(forged.open().is_err());
     }
 
     #[test]

@@ -73,8 +73,18 @@ pub struct Entry {
 const GENESIS: [u8; 32] = [0u8; 32];
 
 fn entry_hash(prev: &[u8; 32], seq: u64, ts: u64, event_json: &str) -> [u8; 32] {
+    hash_in(concat!(crate::app_name!(), " audit v1\0"), prev, seq, ts, event_json)
+}
+
+/// The same hash as a line written before the rename (the old name in front). A log started by
+/// farhand is still checked, and carries on, instead of being set aside as damaged.
+fn legacy_entry_hash(prev: &[u8; 32], seq: u64, ts: u64, event_json: &str) -> [u8; 32] {
+    hash_in(concat!(crate::legacy_name!(), " audit v1\0"), prev, seq, ts, event_json)
+}
+
+fn hash_in(domain: &str, prev: &[u8; 32], seq: u64, ts: u64, event_json: &str) -> [u8; 32] {
     let mut h = Sha256::new();
-    h.update(concat!(crate::app_name!(), " audit v1\0").as_bytes());
+    h.update(domain.as_bytes());
     h.update(prev);
     h.update(seq.to_le_bytes());
     h.update(ts.to_le_bytes());
@@ -125,7 +135,10 @@ pub fn verify(path: &Path, host: &PublicKey) -> Result<Vec<Entry>> {
         if p.prev != prev {
             bail!("line {n}: does not follow the line before (a line was removed or moved)");
         }
+        // Each line is checked in the current form or in the form farhand wrote; its signature
+        // and its place in the chain are checked the same either way.
         let h = entry_hash(&p.prev, p.seq, p.ts, &p.event_json);
+        let h = if h == p.hash { h } else { legacy_entry_hash(&p.prev, p.seq, p.ts, &p.event_json) };
         if h != p.hash {
             bail!("line {n}: content was changed");
         }
@@ -245,6 +258,42 @@ mod tests {
         let entries = verify(&path, &key.public()).unwrap();
         assert_eq!(entries.len(), 6);
         assert_eq!(entries[5].seq, 5);
+    }
+
+    /// A log as farhand wrote it: the same lines, hashed with the old name.
+    fn write_farhand_log(path: &Path, key: &SecretKey, n: u64) {
+        let mut prev = GENESIS;
+        let mut text = String::new();
+        for seq in 0..n {
+            let ts = 1_700_000_000_000 + seq;
+            let event_json = serde_json::to_string(&Event::ClipboardSet { session: seq, chars: 3 }).unwrap();
+            let h = legacy_entry_hash(&prev, seq, ts, &event_json);
+            let sig = key.sign(&h);
+            text.push_str(&format!("{seq} {ts} {} {} {} {event_json}\n", hex::encode(prev), hex::encode(h), hex::encode(sig.to_bytes())));
+            prev = h;
+        }
+        std::fs::write(path, text).unwrap();
+    }
+
+    #[test]
+    fn a_log_written_before_the_rename_is_kept_and_carries_on() {
+        let dir = tempfile::tempdir().unwrap();
+        let key = SecretKey::generate();
+        let path = dir.path().join("audit.log");
+        write_farhand_log(&path, &key, 4);
+        assert_ne!(entry_hash(&GENESIS, 0, 0, "x"), legacy_entry_hash(&GENESIS, 0, 0, "x"));
+        assert_eq!(verify(&path, &key.public()).unwrap().len(), 4, "the old lines verify");
+        // Opening it does not set it aside, and new lines (written the current way) follow on.
+        let mut log = AuditLog::open(&path, key.clone()).unwrap();
+        log.append(Event::SessionEnded { session: 1, reason: "bye".into() }).unwrap();
+        let entries = verify(&path, &key.public()).unwrap();
+        assert_eq!(entries.len(), 5);
+        assert!(matches!(entries[0].event, Event::ClipboardSet { .. }), "nothing was restarted");
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1, "no copy was set aside");
+        // An old line that was edited is still caught.
+        let text = std::fs::read_to_string(&path).unwrap();
+        std::fs::write(&path, text.replace("\"chars\":3", "\"chars\":4")).unwrap();
+        assert!(verify(&path, &key.public()).unwrap_err().to_string().contains("changed"));
     }
 
     #[test]

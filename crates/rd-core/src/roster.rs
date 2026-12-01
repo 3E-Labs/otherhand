@@ -137,6 +137,17 @@ fn signing_input(body: &[u8]) -> Vec<u8> {
     v
 }
 
+/// What a roster signed before the rename (when the program was called farhand) was signed over:
+/// the same text with the old name in front. The owner key signs nothing else, so accepting this
+/// beside the current form lets a network made by farhand carry on as it is, without its owner
+/// having to sign the list again. New rosters are only ever signed in the current form.
+fn legacy_signing_input(body: &[u8]) -> Vec<u8> {
+    let mut v = Vec::with_capacity(body.len() + 32);
+    v.extend_from_slice(concat!(crate::legacy_name!(), " roster v1\0").as_bytes());
+    v.extend_from_slice(body);
+    v
+}
+
 /// A roster as it travels and is stored: the exact signed bytes plus the signature.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct SignedRoster {
@@ -159,6 +170,7 @@ impl SignedRoster {
         roster
             .owner
             .verify(&signing_input(&self.body), &sig)
+            .or_else(|_| roster.owner.verify(&legacy_signing_input(&self.body), &sig))
             .map_err(|_| anyhow::anyhow!("roster signature does not verify"))?;
         Ok(roster)
     }
@@ -224,6 +236,40 @@ mod tests {
         assert!(matches!(consider(&r1, &s2).unwrap(), Update::Newer(_)));
         let r2o = s2.open().unwrap();
         assert_eq!(consider(&r2o, &s1).unwrap(), Update::NotNewer);
+    }
+
+    /// A roster as farhand signed it (before the rename): same body, the old name in the signed text.
+    fn signed_the_farhand_way(r: Roster, owner: &SecretKey) -> SignedRoster {
+        let mut r = r;
+        r.version += 1;
+        let body = postcard::to_allocvec(&r).unwrap();
+        let sig = owner.sign(&legacy_signing_input(&body));
+        SignedRoster { body, sig: sig.to_bytes().to_vec() }
+    }
+
+    #[test]
+    fn a_roster_signed_before_the_rename_still_opens() {
+        let owner = SecretKey::generate();
+        let mut r = Roster::new(owner.public());
+        let (_, desk) = dev("desk", true, true);
+        r.upsert(desk.clone()).unwrap();
+        let old = signed_the_farhand_way(r, &owner);
+        // The two forms really differ, so this is not the current form passing.
+        assert_ne!(legacy_signing_input(b"x"), signing_input(b"x"));
+        let opened = old.open_for(&owner.public()).expect("a farhand-signed roster opens");
+        assert_eq!(opened.device(&desk.id).unwrap().name, "desk");
+        // Still bound to the owner and to the exact bytes.
+        assert!(old.open_for(&SecretKey::generate().public()).is_err());
+        let mut changed = old.clone();
+        let last = changed.body.len() - 1;
+        changed.body[last] ^= 1;
+        assert!(changed.open().is_err());
+        // A signature over some other text (neither form) is refused.
+        let body = old.body.clone();
+        let mut other = b"otherthing roster v1\0".to_vec();
+        other.extend_from_slice(&body);
+        let forged = SignedRoster { body, sig: owner.sign(&other).to_bytes().to_vec() };
+        assert!(forged.open().is_err());
     }
 
     #[test]

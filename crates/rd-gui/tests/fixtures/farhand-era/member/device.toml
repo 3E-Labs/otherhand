@@ -1,0 +1,5 @@
+name = "Studio Mac"
+
+[roles]
+host = true
+controller = true

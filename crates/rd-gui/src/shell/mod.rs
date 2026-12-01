@@ -57,7 +57,7 @@ pub struct WindowSpec {
     pub height: f32,
     pub min_width: f32,
     pub min_height: f32,
-    /// A small always-on-top strip that clicks pass through (the session banner on the Mac).
+    /// A slim always-on-top strip that never takes the keyboard (the session banner on the Mac).
     pub banner: bool,
 }
 

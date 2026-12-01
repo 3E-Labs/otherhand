@@ -18,6 +18,14 @@ use hmac::{Hmac, Mac};
 use sha2::Sha256;
 
 pub const PREFIX: &str = concat!(crate::app_name!(), "-key-backup-1:");
+/// What a backup made before the rename starts with. Only the start of the text differs: the
+/// sealed part does not depend on the name, so such a backup opens the same way.
+pub const LEGACY_PREFIX: &str = concat!(crate::legacy_name!(), "-key-backup-1:");
+
+fn strip_prefix(text: &str) -> Option<&str> {
+    let t = text.trim();
+    t.strip_prefix(PREFIX).or_else(|| t.strip_prefix(LEGACY_PREFIX))
+}
 pub const ROUNDS: u32 = 600_000;
 pub const MIN_PASSPHRASE: usize = 12;
 const MAX_ROUNDS: u32 = 20_000_000;
@@ -75,7 +83,7 @@ pub fn seal_with(network_key: &SecretKey, passphrase: &str, rounds: u32) -> Resu
 
 /// Open a backup. A wrong passphrase and a damaged file give the same answer.
 pub fn open(text: &str, passphrase: &str) -> Result<SecretKey> {
-    let body = text.trim().strip_prefix(PREFIX).context("this is not a otherhand key backup")?;
+    let body = strip_prefix(text).context("this is not an otherhand key backup")?;
     let raw = data_encoding::BASE32_NOPAD
         .decode(body.trim().to_uppercase().as_bytes())
         .context("the backup is damaged")?;
@@ -100,7 +108,7 @@ pub fn open(text: &str, passphrase: &str) -> Result<SecretKey> {
 
 /// The network a backup belongs to, without opening it (for "this backup is for network ...").
 pub fn describe_rounds(text: &str) -> Option<u32> {
-    let body = text.trim().strip_prefix(PREFIX)?;
+    let body = strip_prefix(text)?;
     let raw = data_encoding::BASE32_NOPAD.decode(body.trim().to_uppercase().as_bytes()).ok()?;
     raw.get(..4).map(|b| u32::from_le_bytes(b.try_into().unwrap()))
 }
@@ -136,6 +144,18 @@ mod tests {
         assert!(open(&damaged, "correct horse battery").is_err());
         assert!(open("hello", "correct horse battery").is_err());
         assert!(seal_with(&k, "short", 1000).is_err(), "short passphrases are refused");
+    }
+
+    #[test]
+    fn a_backup_made_before_the_rename_still_opens() {
+        let k = SecretKey::generate();
+        let text = seal_with(&k, "correct horse battery", 1000).unwrap();
+        let old = text.replacen(PREFIX, LEGACY_PREFIX, 1);
+        assert_ne!(old, text);
+        assert_eq!(open(&old, "correct horse battery").unwrap().public(), k.public());
+        assert!(open(&old, "correct horse batterz").is_err());
+        assert_eq!(describe_rounds(&old), Some(1000));
+        assert!(open(&format!("other-key-backup-1:{}", &old[LEGACY_PREFIX.len()..]), "correct horse battery").is_err());
     }
 
     #[test]

@@ -1,0 +1,7 @@
+max_perms = "VIEW | INPUT | CLIPBOARD_TEXT | FILES_TO_HOST | FILES_FROM_HOST"
+unattended = true
+inbox = "@FARHAND_APP@/inbox"
+outbox = "@FARHAND_APP@/outbox"
+port = 47110
+tailnet_only = false
+max_fps = 30

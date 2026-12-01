@@ -96,6 +96,8 @@ pub struct StepView {
     pub step: Step,
     pub state: StepState,
     pub title: &'static str,
+    /// One or two plain sentences: what this step does, shown on the screen.
+    pub short: &'static str,
     pub what: String,
     /// Where it is, in System Settings words, shown while it is not done.
     pub help: String,
@@ -270,6 +272,11 @@ impl Readiness {
                 step: Step::Install,
                 state: StepState::Todo,
                 title: if mac { "Put otherhand in Applications" } else { "Put otherhand in its own folder" },
+                short: if mac {
+                    "Copy otherhand to Applications. macOS then keeps the permissions you give it."
+                } else {
+                    "Copy otherhand to its own folder. The firewall rule keeps working if you delete the download."
+                },
                 what: if mac {
                     format!("otherhand is running from {running_from}. macOS runs apps from Downloads in a locked, temporary place, and then forgets what you allowed. One click copies it to Applications and opens it from there.")
                 } else {
@@ -287,6 +294,7 @@ impl Readiness {
                     step: Step::LocalNetwork,
                     state: if ln { StepState::Done } else { StepState::Todo },
                     title: "Local network",
+                    short: "Let otherhand find your other computers on this Wi-Fi. Choose Allow when macOS asks.",
                     what: "macOS asks once whether otherhand may talk to other computers on your Wi-Fi. Choose Allow. Without it this Mac cannot see your other devices at home (over Tailscale it still can).".into(),
                     help: if ln { "If you chose Don't Allow: System Settings > Privacy & Security > Local Network > switch otherhand on.".into() } else { String::new() },
                     button: Some(if ln { "Open Local Network settings".into() } else { "Ask macOS now".into() }),
@@ -309,6 +317,7 @@ impl Readiness {
                 step: Step::Firewall,
                 state,
                 title: "Allow otherhand through the Windows Firewall",
+                short: if state == StepState::Done { "Your other devices can reach this PC." } else { "Let your other devices reach this PC. Windows asks once: choose Yes." },
                 what,
                 help: String::new(),
                 button: (state != StepState::Done).then(|| "Allow otherhand".to_string()),
@@ -319,6 +328,7 @@ impl Readiness {
                 step: Step::Background,
                 state: if on { StepState::Done } else { StepState::Todo },
                 title: "Stay ready in the background",
+                short: if on { "This PC stays reachable when its window is closed." } else { "Keep otherhand running when you close its window." },
                 what: if on {
                     "otherhand starts with Windows and keeps running with no window, so your other devices can reach this PC even when the window is closed. Open otherhand again to see the window.".into()
                 } else {
@@ -377,9 +387,18 @@ impl Readiness {
                 None,
             ),
         };
-        StepView { step, state, title, what, help, button, second }
+        let short = match (state, k) {
+            (StepState::Waiting, _) => "Switch it on in System Settings. otherhand notices by itself.",
+            (StepState::Stale, _) => "otherhand was updated. Clear the old entry, then switch the new one on.",
+            (StepState::Revoked, _) => "This was on and is off now. Switch it on again.",
+            (_, Kind::Screen) => "Let your other devices see this Mac's screen.",
+            (_, Kind::Accessibility) => "Let your other devices move the pointer and type here.",
+        };
+        StepView { step, state, title, short, what, help, button, second }
     }
 
+    /// Used by the tests (the screens ask per step instead).
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn all_done(&self) -> bool {
         self.steps().iter().all(|s| s.state == StepState::Done) && !self.has_install_prompt()
     }
@@ -402,6 +421,8 @@ impl Readiness {
         }
     }
 
+    /// Used by the tests (the screens show each step's own line).
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn note(&self) -> Option<&str> {
         self.note.as_ref().filter(|(_, t)| t.elapsed() < Duration::from_secs(10)).map(|(n, _)| n.as_str())
     }

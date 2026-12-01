@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/rd-core", "crates/rd-platform", "crates/rd-net", "crates/rd-app", "crates/rd-gui"]
 
 [workspace.package]
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 license = "MIT"
 authors = ["3E Studios LLC"]

@@ -1,5 +1,14 @@
 # Roadmap
 
+## In the 0.3.0 release
+
+- A new window: setup one question at a time, your devices as cards, a new live
+  window, a new session banner on the Mac, and every screen in a Windows form.
+- A network made by farhand (the earlier name) opens on Your devices after the
+  rename: its roster, address records, audit log and key backup are accepted,
+  and new ones are written only in the otherhand form.
+- Join has a Back button; a network that cannot be opened says so.
+
 ## In the 0.2.0 release
 
 - Device keys, a network key, a signed roster with a version, and pinning of

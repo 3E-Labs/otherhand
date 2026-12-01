@@ -2948,7 +2948,7 @@ dependencies = [
 
 [[package]]
 name = "rd-app"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -2965,7 +2965,7 @@ dependencies = [
 
 [[package]]
 name = "rd-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "aes-gcm",
  "anyhow",
@@ -2988,7 +2988,7 @@ dependencies = [
 
 [[package]]
 name = "rd-gui"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "clipboard-win",
@@ -3008,7 +3008,7 @@ dependencies = [
 
 [[package]]
 name = "rd-net"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "data-encoding",
@@ -3031,7 +3031,7 @@ dependencies = [
 
 [[package]]
 name = "rd-platform"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "arboard",

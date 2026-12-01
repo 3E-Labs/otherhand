@@ -7,8 +7,9 @@
 <p align="center">See and use your own computers from your other computers, with no account and no company server.</p>
 
 <p align="center">
-  <a href="https://github.com/3E-Labs/otherhand/releases">Download</a> ·
+  <a href="https://github.com/3E-Labs/otherhand/releases/latest">Download</a> ·
   <a href="#install">Install</a> ·
+  <a href="#updating">Updating</a> ·
   <a href="#using-it">Using it</a> ·
   <a href="#what-it-does-not-do">What it does not do</a> ·
   <a href="#how-it-works">How it works</a> ·
@@ -17,7 +18,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20(X11%2C%20from%20source)-1F3CFF" alt="Platforms: Windows, macOS, Linux (X11, from source)">
-  <img src="https://img.shields.io/badge/release-0.2.0-1F3CFF" alt="Release 0.2.0">
+  <img src="https://img.shields.io/badge/release-0.3.0-1F3CFF" alt="Release 0.3.0">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-1F3CFF" alt="Licence: MIT"></a>
 </p>
 
@@ -39,14 +40,36 @@ No account, no sign-up, no server of ours. Devices talk to each other
 directly, over your own network or Tailscale, or through a relay you run
 yourself.
 
-otherhand is new: this is the first public release. Read
-[What it does not do](#what-it-does-not-do) and [Security](#security) before
-you rely on it.
+otherhand is new software. Read [What it does not do](#what-it-does-not-do)
+and [Security](#security) before you rely on it.
 
 <p align="center">
-  <img src="docs/images/window-ready.png" width="380" alt="The otherhand window on a Mac: the Get this Mac ready card, this computer with its three network words, the choice of connecting straight away or asking first, and the start of the device list with a Connect button">
-  <img src="docs/images/window-devices.png" width="380" alt="The same window with a note that no relay is set and what that means for two devices in different places">
+  <img src="docs/images/window-choose.png" width="380" alt="The otherhand window on a Mac, second step of setup: the question 'Is this your first computer?' with two choices, 'Yes, start a new network' and 'No, join my network'">
+  <img src="docs/images/window-devices.png" width="380" alt="The otherhand window on a Mac showing Your devices: this computer, and two other devices, one online and one not reachable, each with a Connect button, and an Add a device button">
 </p>
+
+<sub>The pictures are the app's own screenshot mode, with made-up device names.</sub>
+
+## What is new in 0.3.0
+
+- **A new window.** Setup is one question per screen: name this computer, start a
+  network or join one, then allow access. Your devices are cards with a plain
+  status (Online, Not reachable) and one Connect button. Steps still to do show
+  once, as a Finish setup banner. The helper server, the log file and the
+  technical details are under Advanced in Settings.
+- **A new live window.** A slim top bar with the device name, its state, a
+  Screen menu, a Clipboard menu (copy from or to that device) and Disconnect.
+  When a session ends, the window says what happened and offers Back to my
+  devices.
+- **A new session banner on the Mac.** The computer being controlled shows who is
+  controlling it, with a Stop button. The banner on Windows has not changed yet.
+- **A network made by farhand opens on Your devices.** The earlier name of this
+  program was farhand. The rename changed text that every signature of the
+  network covers, so a computer set up with farhand showed the Join screen
+  instead of its own network. otherhand now accepts what farhand wrote and
+  writes only its own form. Nothing is deleted or rewritten in the old folder.
+- **Join has a Back button**, and a network that cannot be opened now says so
+  and offers Try again, instead of opening Join.
 
 ## Requirements
 
@@ -61,7 +84,8 @@ you rely on it.
 ## Install
 
 Download the zip for your system from the
-[releases page](https://github.com/3E-Labs/otherhand/releases). Each zip holds
+[latest release](https://github.com/3E-Labs/otherhand/releases/latest):
+`otherhand-0.3.0-windows.zip` or `otherhand-0.3.0-mac.zip`. Each zip holds
 the app and a `START HERE.html` page with the steps and pictures of what your
 system will ask. `SHA256SUMS` on the same page lets you check the download.
 
@@ -80,14 +104,16 @@ not trust a download, build it yourself (see
    older, right-click the app, choose **Open**, then **Open** again.
 4. Press **Install in Applications**. The app copies itself there and opens
    from there, which keeps the permissions below working.
-5. Follow **Get this Mac ready** in the window: Local network, Screen
-   Recording and Accessibility, one button each. otherhand notices when you
-   switch it on. After Screen Recording, it restarts itself once.
+5. Follow the steps in the window: Local network, Screen Recording and
+   Accessibility, one screen each. otherhand notices when you switch each one
+   on. After Screen Recording, it restarts itself once. If you skip a step,
+   a **Finish setup** banner on your devices list brings it back.
 
 The Mac app is signed with a certificate we made ourselves
 (`otherhand (3E Labs)`), not one from Apple, and it is not notarized. That is
 why macOS warns. The certificate stays the same between releases, so macOS
-keeps your permission grants when you update.
+normally keeps your permission grants when you update; if it asks again,
+allow it again.
 
 ### Windows
 
@@ -97,28 +123,54 @@ keeps your permission grants when you update.
 3. Windows Firewall may ask once: allow private networks (and public, if
    Tailscale shows as public).
 
+## Updating
+
+This applies to a computer that runs **farhand** (the earlier name of this
+program) or **otherhand 0.2.0**. Do it on every computer in your network: a
+farhand app cannot talk to an otherhand app, so a mixed network will not
+connect.
+
+1. **Quit the old app first.** Close its window and, if you had it stay ready
+   in the background, quit it from the menu bar (Mac) or the tray (Windows).
+   Check that it is not running before you open the new one.
+2. Download and open the new app as described under [Install](#install). On a
+   Mac, replace the old app in Applications.
+3. Open it. If this computer already had a network, it opens on **Your
+   devices**. **Do not press Yes, start a new network** or make a new one: you would
+   lose the link to your other devices. If you see **Your network did not
+   open**, press **Try again** and nothing is changed.
+4. **macOS asks for Screen Recording and Accessibility again** after a move from
+   farhand, because the old app and the new one are different apps to the
+   system. Allow both for otherhand. Updating from 0.2.0 may ask too.
+
+Coming from farhand, otherhand copies the old `farhand-app` folder to
+`otherhand-app` once and leaves the old one as it was. You can delete the old
+folder later.
+
+## Removing it
+
 To remove otherhand, delete `otherhand.exe` and the folder
 `%APPDATA%\otherhand-app`. On a Mac, drag the app to the Bin and delete
 `~/Library/Application Support/otherhand-app`.
 
 ## Using it
 
-- Open otherhand on your first device and press **Start my network**. Give
-  the device a name.
+- Open otherhand on your first device, give the device a name, and press
+  **Yes, start a new network**.
 - Press **Add a device**, then **Copy code**. Send the code to the other
   computer in any way you like (a message to yourself, an email, AirDrop, a
   USB stick). It works once and ends after ten minutes.
-- On the other computer, open otherhand. It sees the code on the clipboard
-  and shows **Join that network**.
-- Both screens now show the same four words. If they match, press **Yes,
-  they match** on each. If they differ, press **No**: someone else got the
+- On the other computer, open otherhand and press **No, join my network**.
+  If the code is on the clipboard, it offers **Join with the code I copied**.
+- Both screens now show the same four words. If they match, press **They
+  match** on each. If they differ, press **They differ**: someone else got the
   code.
 - Devices then list each other with who is online. Press **Connect** next to
   one to open a live window: the other screen, its mouse and keyboard,
   clipboard text and files.
-- While a session is on, the controlled computer shows a small blue banner
-  at the top of its screen with the controller's name and what it may do.
-  There is no way to hide it.
+- While a session is on, the controlled computer shows a small banner at the
+  top of its screen with the controller's name and what it may do. On a Mac
+  it has a **Stop** button. There is no way to hide it.
 - Your other devices can connect to a computer while otherhand is open on it.
   Keep its window open; you can minimise it.
 - On each computer you choose whether a connection is accepted straight away
@@ -126,8 +178,8 @@ To remove otherhand, delete `otherhand.exe` and the folder
 
 The first device holds the **network key**. Adding or removing a device needs
 that device to be on. Everything else works without it. Back the key up in
-**Network settings**, under *Back up the network key*, with a passphrase of at
-least 12 characters.
+**Settings**, under *Back up your network*, with a passphrase of at least 12
+characters.
 
 ### The command line
 
@@ -171,9 +223,11 @@ means.
 - **On Windows**, it cannot send Ctrl+Alt+Del yet, and the viewer cannot pass
   on keys Windows keeps for itself (the Windows key, Alt+Tab).
 - **The mouse pointer is not drawn into the picture yet**, on any system.
-- **Not tested on every machine.** The Windows app was cross-built from Linux
-  and has had less hands-on checking than the Mac and Linux builds. If
-  something does not work, please [open an issue](https://github.com/3E-Labs/otherhand/issues).
+- **Not tested on every machine.** 0.3.0 was tried on one Windows 11 PC and one
+  Mac, by its maintainer. The Windows app is cross-built from Linux. The Stop
+  button on the Mac banner, an Intel Mac and the Windows service have had
+  little or no hands-on checking. If something does not work, please
+  [open an issue](https://github.com/3E-Labs/otherhand/issues).
 
 ## Privacy
 
@@ -271,10 +325,10 @@ the SIL Open Font License; the licence texts are in
 ## About the pictures
 
 Triple E, the mascot of 3E Labs, is drawn from our own character art. The
-banner above places that art next to two real otherhand windows. The
-remote screen in the banner is a demo picture, not a real computer. The
-window pictures were made by the app's own screenshot mode, with made-up
-device names.
+banner above places that art next to two otherhand windows. The remote
+screen in the banner is a demo picture, not a real computer. The window
+pictures were made by the app's own screenshot mode, with made-up device
+names.
 
 ---
 

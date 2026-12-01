@@ -25,8 +25,8 @@ an alias of `node`.
 - [ ] `otherhand key backup --out FILE` on A (passphrase 12+ characters); a wrong passphrase on `otherhand key
       restore FILE` on B fails; the right one makes B hold the network key.
 - [ ] With Tailscale off on both machines (same Wi-Fi), `otherhand view B` from A works with no address.
-- [ ] The app (Windows and Mac): Start my network, Add a device, Join a network, the same four words, the
-      list with Connect, Remove with confirmation, Network settings (relay, key backup).
+- [ ] The app (Windows and Mac): Start a new network, Add a device, Join a network, the same four words, the
+      list with Connect, Remove with confirmation, Settings (when a device connects, key backup, Advanced).
 - [ ] Two devices in different places with a relay set up per `docs/relay-setup.md`: both listed online,
       Connect works, the list says "through the relay" or "direct" truthfully.
 
@@ -35,17 +35,20 @@ an alias of `node`.
 
 - [ ] **macOS:** the zip opens, the app is blocked once, Open Anyway in
       Privacy & Security lets it run, Install in Applications copies it and
-      opens the copy. The Get this Mac ready list turns each line green after
+      opens the copy. The setup steps finish after
       you switch Local network, Screen Recording and Accessibility on.
 - [ ] **macOS, from an earlier test build:** with a config folder of the pre-release name present,
       the first start shows the same device and network, the old folder is
       still there, and macOS asks for its three permissions again.
 - [ ] **Windows:** otherhand.exe runs with no console window; SmartScreen's
       More info / Run anyway lets it start; the firewall asks once.
-- [ ] Start my network on the first computer, Add a device, Copy code; the other computer shows Join that
-      network; the same four words on both; Yes on both; the list shows both.
+- [ ] Start a new network on the first computer, Add a device, Copy code; the other computer joins with the
+      code; the same four words on both; They match on both; the list shows both.
 - [ ] Connect opens a live window: the screen follows changes, the mouse, scroll, keys and clipboard buttons work.
 - [ ] The banner shows on the controlled computer while the session is on and goes away at once when it ends.
+      On a Mac its Stop button ends the session.
+- [ ] **From farhand or 0.2.0:** a computer that ran farhand opens on Your devices, not on Join; a roster
+      made by farhand still opens; a second start changes nothing in the old folder.
 - [ ] Ask me first: the controlled computer asks before each session; No refuses.
 
 ## Sessions

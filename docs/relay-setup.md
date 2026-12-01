@@ -62,11 +62,11 @@ Nothing in this repository logs in to a server for you, and nothing of ours runs
 
    Then `systemctl enable --now otherhand-relay`. The certificate is kept in the state folder and renewed
    by the program. Firewall: allow 443/tcp, 7842/udp (and 47110/udp if you want it).
-4. **Tell the network about it.** On the first device: Network settings > Relay, enter
+4. **Tell the network about it.** On the first device: Settings > Advanced > Helper server, enter
    `https://relay.example.com` and Save (or `otherhand set-relay https://relay.example.com`). Other devices
    pick it up the next time they meet a member, and use it after they restart otherhand.
 5. **Check.** `otherhand members` on any device shows each member's last path; "through the relay" means
-   it is carrying that pair. To go back: Network settings > Remove relay.
+   it is carrying that pair. To go back: Settings > Advanced > Helper server > Remove.
 
 ## Good to know
 
